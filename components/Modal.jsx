@@ -46,7 +46,8 @@ export default function Modal({
   const [startMonth, setStartMonth] = useState(() => initialValues?.startMonth || currentViewedMonth)
   const [goalMonths, setGoalMonths] = useState(() => initialValues?.months || 6)
   const [goalStartMonth, setGoalStartMonth] = useState(() => initialValues?.startMonth || currentViewedMonth)
-  const [goalInitial, setGoalInitial] = useState(() => initialValues?.initialAmount ? numToMask(initialValues.initialAmount) : '')
+  const [goalCurrent, setGoalCurrent] = useState(() => initialValues?.currentAmount ? numToMask(initialValues.currentAmount) : '')
+  const [note, setNote] = useState(() => initialValues?.note || '')
   const [incomeStartMonth, setIncomeStartMonth] = useState(() =>
     type === 'income' && initialValues?.startMonth ? initialValues.startMonth : currentViewedMonth
   )
@@ -63,15 +64,17 @@ export default function Modal({
     recurring: initialValues ? 'Editar despesa fixa' : 'Despesa fixa',
     budget: initialValues ? 'Editar orçamento' : 'Orçamento da categoria',
     reserve: initialValues ? 'Editar reserva' : 'Reserva de emergência',
+    withdrawal: initialValues ? 'Editar retirada' : 'Retirar da poupança',
   }
   const subtitles = {
     income: 'Vale para esse mês e os seguintes, até a próxima alteração.',
     extra: 'Uma entrada além da sua renda principal.',
     expense: 'Um gasto variável deste mês.',
-    goal: 'Quanto você quer juntar e em quanto tempo.',
+    goal: 'Quanto você quer juntar, em quanto tempo e quanto já tem guardado.',
     recurring: 'Conta automaticamente todo mês.',
     budget: 'Defina um teto de gasto mensal para a categoria.',
     reserve: 'Quanto você já guardou e quantos meses quer cobrir.',
+    withdrawal: 'Todo registro fica na trilha da meta — inclusive edições e exclusões.',
   }
 
   const handleSubmit = (e) => {
@@ -81,8 +84,10 @@ export default function Modal({
     if (type === 'income') {
       onSubmit({ amount: num, startMonth: incomeStartMonth })
     } else if (type === 'goal') {
-      const initial = parseMaskBRL(goalInitial)
-      onSubmit({ totalAmount: num, startMonth: goalStartMonth, months: goalMonths, initialAmount: isNaN(initial) || initial < 0 ? 0 : initial })
+      const current = parseMaskBRL(goalCurrent)
+      onSubmit({ totalAmount: num, startMonth: goalStartMonth, months: goalMonths, currentAmount: isNaN(current) || current < 0 ? 0 : current })
+    } else if (type === 'withdrawal') {
+      onSubmit({ amount: num, date, note: note.trim() })
     } else if (type === 'budget') {
       onSubmit({ amount: num, category })
     } else if (type === 'reserve') {
@@ -116,13 +121,14 @@ export default function Modal({
   }
 
   const showDescription = type === 'extra' || type === 'expense' || type === 'recurring'
-  const showDate = type === 'extra' || type === 'expense'
+  const showDate = type === 'extra' || type === 'expense' || type === 'withdrawal'
   const showCategory = type === 'expense' || type === 'recurring' || type === 'budget'
   const showCard = type === 'expense' || type === 'recurring'
   const amountLabel =
     type === 'goal' ? 'Valor total (R$)'
     : type === 'budget' ? 'Teto mensal (R$)'
     : type === 'reserve' ? 'Valor já guardado (R$)'
+    : type === 'withdrawal' ? 'Valor da retirada (R$)'
     : 'Valor (R$)'
 
   return (
@@ -175,16 +181,16 @@ export default function Modal({
               <input type="month" value={goalStartMonth} onChange={(e) => setGoalStartMonth(e.target.value)} />
             </div>
             <div className="field">
-              <label>Valor já guardado (R$) <span style={{ fontWeight: 400, color: 'var(--faint)' }}>· opcional</span></label>
+              <label>Valor guardado (R$) <span style={{ fontWeight: 400, color: 'var(--faint)' }}>· opcional</span></label>
               <input
                 className="mono"
                 inputMode="numeric"
-                value={goalInitial}
-                onChange={(e) => setGoalInitial(maskBRLInput(e.target.value))}
+                value={goalCurrent}
+                onChange={(e) => setGoalCurrent(maskBRLInput(e.target.value))}
                 placeholder="0,00"
               />
               <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6 }}>
-                Quanto você já tem guardado pra essa meta hoje. Entra como ponto de partida.
+                Total que você já separou pra essa meta. Edite sempre que fizer um novo aporte — as retiradas são descontadas daqui.
               </p>
             </div>
             <div className="field">
@@ -226,6 +232,17 @@ export default function Modal({
           <div className="field">
             <label>Data</label>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
+        )}
+
+        {type === 'withdrawal' && (
+          <div className="field">
+            <label>Motivo <span style={{ fontWeight: 400, color: 'var(--faint)' }}>· opcional</span></label>
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Ex.: Conserto do carro"
+            />
           </div>
         )}
 

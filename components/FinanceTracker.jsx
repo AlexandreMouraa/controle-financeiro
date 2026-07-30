@@ -5,7 +5,7 @@ import {
   Plus, TrendingUp, TrendingDown, ChevronLeft, ChevronRight,
   Trash2, Target, Repeat, Download, BarChart3, CreditCard,
   Upload, Sun, Moon, Pencil, LogOut, Lightbulb, Shield, Wallet, CalendarClock,
-  Check,
+  Check, ArrowDownLeft, History,
 } from 'lucide-react'
 
 import { supabase } from '@/lib/supabase'
@@ -35,11 +35,16 @@ const splitBRL = (n) => {
   return { reais, cents }
 }
 
+const formatDay = (d) => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+const formatStamp = (ts) =>
+  new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+const AUDIT_LABEL = { create: 'criada', update: 'editada', delete: 'excluída' }
+
 export default function FinanceTracker() {
   const [currentMonth, setCurrentMonth] = useState(monthKey(new Date()))
   const [data, setData] = useState({
     monthlyData: {}, recurring: [], goal: null, disabledRecurring: {}, paidRecurring: {}, cards: [], incomeHistory: [],
-    budgets: {}, reserve: null,
+    budgets: {}, reserve: null, withdrawals: [], savingsAudit: [],
   })
   const [loaded, setLoaded] = useState(false)
   const [modal, setModal] = useState(null)
@@ -47,6 +52,8 @@ export default function FinanceTracker() {
   const [editingBudget, setEditingBudget] = useState(null)
   const [editingIncome, setEditingIncome] = useState(null)
   const [editingTransaction, setEditingTransaction] = useState(null)
+  const [editingWithdrawal, setEditingWithdrawal] = useState(null)
+  const [auditOpen, setAuditOpen] = useState(false)
   const [theme, setTheme] = useState('light')
   const [loggingOut, setLoggingOut] = useState(false)
   const [tab, setTab] = useState('panorama')
@@ -138,6 +145,7 @@ export default function FinanceTracker() {
   const reserveInfo = computeReserveProgress(data, currentMonth)
   const insights = computeInsights(data, currentMonth)
   const userCards = data.cards.map((id) => findCard(id)).filter(Boolean)
+  const savingsTrail = data.savingsAudit || []
 
   const prevBalance = computeMonthSummary(data, shiftMonth(currentMonth, -1)).balance
   const balanceDelta = balance - prevBalance
@@ -311,6 +319,63 @@ export default function FinanceTracker() {
       setData((prev) => ({ ...prev, goal: prevGoal }))
       addToast('Erro ao remover meta.')
     }
+  }
+
+  // Retiradas da poupança. O banco mantém a trilha (created/updated/deleted)
+  // por trigger, então aqui só recarregamos o audit depois de cada escrita.
+  const refreshAudit = async () => {
+    const { data: audit, error } = await db.loadSavingsAudit(userIdRef.current)
+    if (!error) setData((prev) => ({ ...prev, savingsAudit: audit }))
+  }
+
+  const saveWithdrawal = async (payload) => {
+    const editing = editingWithdrawal
+    setEditingWithdrawal(null)
+    const prev = data.withdrawals
+
+    if (editing) {
+      setData((d) => ({
+        ...d,
+        withdrawals: d.withdrawals.map((w) => (w.id === editing.id ? { ...w, ...payload } : w)),
+      }))
+      const { data: row, error } = await db.updateWithdrawal(userIdRef.current, editing.id, payload)
+      if (error) {
+        console.error('Erro ao editar retirada:', error)
+        setData((d) => ({ ...d, withdrawals: prev }))
+        addToast('Erro ao editar retirada.')
+        return
+      }
+      // o updated_at vem do trigger, então a linha do banco é a fonte da verdade
+      setData((d) => ({ ...d, withdrawals: d.withdrawals.map((w) => (w.id === row.id ? row : w)) }))
+      addToast('Retirada atualizada.', 'success')
+    } else {
+      const { data: row, error } = await db.insertWithdrawal(userIdRef.current, payload)
+      if (error) {
+        console.error('Erro ao registrar retirada:', error)
+        addToast('Erro ao registrar retirada.')
+        return
+      }
+      setData((d) => ({ ...d, withdrawals: [row, ...d.withdrawals] }))
+      addToast('Retirada registrada.', 'success')
+    }
+    refreshAudit()
+  }
+
+  const removeWithdrawal = async (id) => {
+    const prev = data.withdrawals
+    const deletedAt = new Date().toISOString()
+    setData((d) => ({
+      ...d,
+      withdrawals: d.withdrawals.map((w) => (w.id === id ? { ...w, deletedAt } : w)),
+    }))
+    const { error } = await db.softDeleteWithdrawal(userIdRef.current, id)
+    if (error) {
+      console.error('Erro ao excluir retirada:', error)
+      setData((d) => ({ ...d, withdrawals: prev }))
+      addToast('Erro ao excluir retirada.')
+      return
+    }
+    refreshAudit()
   }
 
   const setBudget = async ({ category, amount }) => {
@@ -682,24 +747,80 @@ export default function FinanceTracker() {
                 </div>
               </div>
               {goalInfo ? (
-                <div className="meta-card">
-                  <ProgressRing progress={goalInfo.progress} />
-                  <div className="meta-info">
-                    <div className="amt">{formatBRL(goalInfo.saved)}</div>
-                    <div className="of">de {formatBRL(goalInfo.totalAmount)} · termina em {monthLabel(goalInfo.endMonth)}</div>
-                    <div className="note">
-                      {goalInfo.done
-                        ? `Meta batida! Você juntou ${formatBRL(goalInfo.saved)}. 🎉`
-                        : goalInfo.notStarted
-                        ? `Começa em ${monthLabel(goalInfo.startMonth)}.`
-                        : goalInfo.ended
-                        ? `Período encerrado. Juntou ${formatBRL(goalInfo.saved)}.`
-                        : `Faltam ${formatBRL(goalInfo.remainingAmount)}${goalInfo.monthsRemaining > 0 ? ` · ${formatBRL(goalInfo.requiredRate)}/mês` : ''}`}
+                <>
+                  <div className="meta-card">
+                    <ProgressRing progress={goalInfo.progress} />
+                    <div className="meta-info">
+                      <div className="amt">{formatBRL(goalInfo.saved)}</div>
+                      <div className="of">de {formatBRL(goalInfo.totalAmount)} · termina em {monthLabel(goalInfo.endMonth)}</div>
+                      <div className="note">
+                        {goalInfo.done
+                          ? `Meta batida! Você juntou ${formatBRL(goalInfo.saved)}. 🎉`
+                          : goalInfo.notStarted
+                          ? `Começa em ${monthLabel(goalInfo.startMonth)}.`
+                          : goalInfo.ended
+                          ? `Período encerrado. Juntou ${formatBRL(goalInfo.saved)}.`
+                          : `Faltam ${formatBRL(goalInfo.remainingAmount)}${goalInfo.monthsRemaining > 0 ? ` · ${formatBRL(goalInfo.requiredRate)}/mês` : ''}`}
+                      </div>
                     </div>
                   </div>
-                </div>
+
+                  {goalInfo.withdrawn > 0 && (
+                    <div className="saldo-linha">
+                      <span>Guardado {formatBRL(goalInfo.currentAmount)}</span>
+                      <span className="neg">− {formatBRL(goalInfo.withdrawn)} retirado</span>
+                    </div>
+                  )}
+
+                  <div className="retirada-acoes">
+                    <button className="btn-ghost" style={{ padding: '6px 12px' }} onClick={() => setModal('withdrawal')}>
+                      <ArrowDownLeft size={14} /> Retirar
+                    </button>
+                    {savingsTrail.length > 0 && (
+                      <button className="linkbtn" onClick={() => setAuditOpen((v) => !v)}>
+                        <History size={13} /> {auditOpen ? 'Ocultar trilha' : 'Ver trilha'}
+                      </button>
+                    )}
+                  </div>
+
+                  {goalInfo.withdrawals.length > 0 ? (
+                    <ul className="retirada-lista">
+                      {goalInfo.withdrawals.map((w) => (
+                        <li key={w.id}>
+                          <div className="ret-main">
+                            <span className="ret-val">{formatBRL(w.amount)}</span>
+                            <span className="ret-data">{formatDay(w.date)}</span>
+                            {w.updatedAt !== w.createdAt && <span className="ret-tag">editada</span>}
+                          </div>
+                          {w.note && <div className="ret-note">{w.note}</div>}
+                          <div className="ret-acoes">
+                            <button className="linkbtn" onClick={() => setEditingWithdrawal(w)} aria-label="Editar retirada"><Pencil size={13} /></button>
+                            <button className="linkbtn danger" aria-label="Excluir retirada"
+                              onClick={() => askConfirm(`Excluir a retirada de ${formatBRL(w.amount)}? Ela sai do saldo, mas continua na trilha.`, 'Excluir').then((ok) => { if (ok) removeWithdrawal(w.id) })}>
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="empty-box" style={{ marginTop: 10 }}>Nenhuma retirada registrada desde {monthLabel(goalInfo.startMonth)}.</div>
+                  )}
+
+                  {auditOpen && (
+                    <ul className="trilha-lista">
+                      {savingsTrail.map((a) => (
+                        <li key={a.id}>
+                          <span className={`trilha-acao ${a.action}`}>{AUDIT_LABEL[a.action]}</span>
+                          <span className="trilha-val">{formatBRL(Number(a.after?.amount ?? a.before?.amount ?? 0))}</span>
+                          <span className="trilha-quando">{formatStamp(a.createdAt)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
               ) : (
-                <div className="empty-box">Sem meta definida. Diga quanto quer juntar e em quantos meses — o app acumula o que sobra de cada mês.</div>
+                <div className="empty-box">Sem meta definida. Diga quanto quer juntar, em quantos meses e quanto já tem guardado.</div>
               )}
             </section>
           </div>
@@ -1004,10 +1125,17 @@ export default function FinanceTracker() {
             else if (modal === 'recurring') addRecurring(payload)
             else if (modal === 'budget') setBudget(payload)
             else if (modal === 'reserve') setReserve(payload)
+            else if (modal === 'withdrawal') saveWithdrawal(payload)
             setModal(null)
           }}
         />
       ) : null}
+
+      {editingWithdrawal && (
+        <Modal type="withdrawal" initialValues={editingWithdrawal} onClose={() => setEditingWithdrawal(null)} currentIncome={mainIncome} userCards={userCards} currentViewedMonth={currentMonth}
+          onSubmit={(payload) => saveWithdrawal(payload)}
+        />
+      )}
 
       {editingBudget && (
         <Modal type="budget" initialValues={editingBudget} onClose={() => setEditingBudget(null)} currentIncome={mainIncome} userCards={userCards} currentViewedMonth={currentMonth}

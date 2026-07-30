@@ -30,7 +30,7 @@ No test suite configured.
 - `app/page.jsx` (dashboard) is wrapped in `<AuthGuard>`
 
 ### Data layer
-All financial data is persisted in **Supabase Postgres**, scoped per user via a `user_id` column on every table. `lib/db.js` is the single data-access module — `FinanceTracker` imports it as `import * as db from '@/lib/db'`. Tables: `income_history`, `expenses`, `extras`, `recurring`, `disabled_recurring`, `goals`, `user_cards`.
+All financial data is persisted in **Supabase Postgres**, scoped per user via a `user_id` column on every table. `lib/db.js` is the single data-access module — `FinanceTracker` imports it as `import * as db from '@/lib/db'`. Tables: `income_history`, `expenses`, `extras`, `recurring`, `disabled_recurring`, `paid_recurring`, `goals`, `budgets`, `emergency_reserve`, `savings_withdrawals`, `savings_audit`, `user_cards`.
 
 - `db.loadAllData(userId)` runs all reads in parallel and rebuilds the in-memory client shape (below). On mount `FinanceTracker` calls `supabase.auth.getUser()` then `db.loadAllData(user.id)`; `userIdRef` holds the id for subsequent writes.
 - Mutations are **per-operation** writes (`insertExpense`, `deleteRecurring`, `upsertGoal`, etc.) — local React state is updated alongside the DB call, not derived from a refetch.
@@ -42,13 +42,22 @@ The in-memory client shape (what `loadAllData` returns and `FinanceTracker` hold
 ```js
 {
   monthlyData: { 'YYYY-MM': { expenses: [], extras: [] } },
-  recurring: [],        // fixed monthly expenses
-  goals: {},            // savings goals by month key
+  recurring: [],         // fixed monthly expenses
+  goal: null,            // single savings goal, or null
+  withdrawals: [],       // savings withdrawals (soft-deleted ones included)
+  savingsAudit: [],      // append-only trail for withdrawals, read-only
   disabledRecurring: {}, // recurring items skipped per month
-  cards: [],            // selected card IDs from DEFAULT_CARDS
-  incomeHistory: [],    // [{ startMonth, amount }] sorted ascending
+  paidRecurring: {},     // recurring items marked paid per month
+  budgets: {},           // spending cap by category
+  reserve: null,         // emergency reserve, or null
+  cards: [],             // selected card IDs from DEFAULT_CARDS
+  incomeHistory: [],     // [{ startMonth, amount }] sorted ascending
 }
 ```
+
+**Savings goal.** `goal` is `{ totalAmount, startMonth, months, currentAmount }`. `currentAmount` is entered by hand — it is *not* derived from monthly leftovers (it was until Jul/2026). `computeGoalProgress` subtracts the withdrawals dated up to the viewed month: `saved = currentAmount − Σ active withdrawals`. In the DB the column is still named `initial_amount` (legacy); `lib/db.js` maps it to `currentAmount` on both read and write.
+
+**Withdrawal audit trail.** `savings_withdrawals` has **no DELETE policy** — deleting means setting `deleted_at`, so the row survives. A `SECURITY DEFINER` trigger writes every insert/update/soft-delete into `savings_audit`, which the client can only `select`. Never bypass this by adding a delete policy or writing to `savings_audit` from the app.
 
 `lib/helpers.js` contains pure functions over this shape (`getApplicableIncome`, `getInstallmentInfo`, formatting). `migrateData` + `STORAGE_KEY` (`controle-financeiro-v3`) survive only to parse **legacy localStorage exports** during import (incl. the old `mainIncome` → `incomeHistory` migration) — localStorage is no longer a live data store. `lib/constants.js` holds `CATEGORIES`, `DEFAULT_CARDS`, `CUSTOM_EMOJIS`, and the storage/theme keys.
 

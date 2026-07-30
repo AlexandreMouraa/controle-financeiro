@@ -329,6 +329,31 @@ button { font-family: inherit; }
 .meta-info .amt { font-family: var(--font-mono); font-size: 20px; font-weight: 500; }
 .meta-info .of { font-size: 12px; color: var(--muted); }
 .meta-info .note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+/* retiradas da poupança + trilha de auditoria */
+.saldo-linha { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); font-family: var(--font-mono); }
+.saldo-linha .neg { color: var(--debt); }
+.retirada-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.retirada-acoes .linkbtn { display: inline-flex; align-items: center; gap: 5px; }
+
+.retirada-lista { list-style: none; margin-top: 12px; display: flex; flex-direction: column; gap: 2px; }
+.retirada-lista li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+.retirada-lista li:last-child { border-bottom: 0; }
+.ret-main { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
+.ret-val { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--debt); }
+.ret-data { font-size: 12px; color: var(--muted); }
+.ret-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--paper-2); border: 1px solid var(--line); border-radius: 100px; padding: 1px 7px; }
+.ret-note { grid-column: 1; font-size: 12px; color: var(--muted); }
+.ret-acoes { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 2px; align-items: center; }
+
+.trilha-lista { list-style: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.trilha-lista li { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--muted); }
+.trilha-acao { font-weight: 700; text-transform: uppercase; font-size: 10.5px; letter-spacing: .04em; min-width: 58px; }
+.trilha-acao.create { color: var(--accent-ink); }
+.trilha-acao.update { color: var(--ink); }
+.trilha-acao.delete { color: var(--debt); }
+.trilha-val { font-family: var(--font-mono); }
+.trilha-quando { margin-left: auto; font-variant-numeric: tabular-nums; }
+
 .ring { flex-shrink: 0; position: relative; }
 .ring .pc { position: absolute; inset: 0; display: grid; place-content: center; font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
 
