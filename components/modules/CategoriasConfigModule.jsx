@@ -25,7 +25,7 @@ export function CategoriasModule({ ctx }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 15, fontWeight: 700 }}>{c.label}</div>
                   <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 2 }}>
-                    {hasBudget ? <>Teto {formatBRL(limit)} · <span className="mono">{formatBRL(gasto)}</span> usados</> : <>Sem teto definido · <span className="mono">{formatBRL(gasto)}</span> no mês</>}
+                    {hasBudget ? <>Teto <span className="mono">{formatBRL(limit)}</span> · <span className="mono">{formatBRL(gasto)}</span> usados</> :<>Sem teto definido · <span className="mono">{formatBRL(gasto)}</span> no mês</>}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 2 }}>

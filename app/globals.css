@@ -94,12 +94,13 @@ body::before {
    elemento novo com valor, ou dá a ele a classe .mono, ou acrescenta aqui. */
 .hide-values .mono,
 .hide-values .axis-val,
-.hide-values .delta,
+.hide-values .insight .txt,
+/* só os chips de variação que carregam R$ — o de .cmp-row é % e continua à vista */
+.hide-values .kpi .delta,
+.hide-values .hero-main .delta,
+.hide-values .hstat .delta,
 .hide-values .kpi .val,
-.hide-values .kpi .sub,
 .hide-values .hero-main .big,
-.hide-values .hstat .v,
-.hide-values .hstat .note,
 .hide-values .donut .center .v,
 .hide-values .bills-totals .t .v,
 .hide-values .pcard .figs .v,

@@ -32,9 +32,9 @@ export function DividasModule({ ctx }) {
       <p className="page-intro">Acompanhe seus parcelamentos e quanto falta para quitar cada um. {ativas.length} dívida(s) em aberto.</p>
 
       <div className="kpi-grid cols-3">
-        <KpiCard icon={CreditCard} tone="debt" label="Saldo devedor" value={formatBRL(totalRestante)} sub={`de ${formatBRL(totalGeral)} no total`} />
+        <KpiCard icon={CreditCard} tone="debt" label="Saldo devedor" value={formatBRL(totalRestante)} sub={<>de <span className="mono">{formatBRL(totalGeral)}</span> no total</>} />
         <KpiCard icon={Check} label="Já quitado" value={formatBRL(totalPago)} sub={`${pctGeral}% do total`} delay={0.04} />
-        <KpiCard icon={Clock} tone="warn" small label="Próximo vencimento" value={proximo ? `dia ${proximo.dueDay}` : '—'} sub={proximo ? `${proximo.nome} · ${formatBRL(proximo.amount)}` : 'sem vencimento definido'} delay={0.08} />
+        <KpiCard icon={Clock} tone="warn" small label="Próximo vencimento" value={proximo ? `dia ${proximo.dueDay}` : '—'} sub={proximo ? <>{proximo.nome} · <span className="mono">{formatBRL(proximo.amount)}</span></> : 'sem vencimento definido'} delay={0.08} />
       </div>
 
       <div className="cards-2">
@@ -123,7 +123,7 @@ export function MetasModule({ ctx }) {
       <p className="page-intro">Defina objetivos e acompanhe o quanto já guardou para cada um.</p>
 
       <div className="kpi-grid cols-3">
-        <KpiCard icon={PiggyBank} label="Total guardado" value={formatBRL(totalAtual)} sub={`de ${formatBRL(totalAlvo)} planejados`} />
+        <KpiCard icon={PiggyBank} label="Total guardado" value={formatBRL(totalAtual)} sub={<>de <span className="mono">{formatBRL(totalAlvo)}</span> planejados</>} />
         <KpiCard icon={Target} label="Progresso geral" value={progressoGeral + '%'} sub="do conjunto de metas" delay={0.04} />
         <KpiCard icon={Clock} tone="warn" small label="Conclusão da meta" value={conclusao ? conclusao.charAt(0).toUpperCase() + conclusao.slice(1) : '—'} sub={goalInfo ? 'meta de poupança' : 'sem meta definida'} delay={0.08} />
       </div>
@@ -156,7 +156,7 @@ export function MetasModule({ ctx }) {
           onRemove={() => askConfirm('Excluir a reserva de emergência?', 'Excluir').then((ok) => { if (ok) removeReserve() })}
           onCreate={() => openModal('reserve')}
           emptyLabel="Definir reserva"
-          emptyHint={recurringTotal > 0 ? `Com ${formatBRL(recurringTotal)}/mês de despesas fixas, uma reserva de 3 meses seria ~${formatBRL(recurringTotal * 3)}.` : null}
+          emptyHint={recurringTotal > 0 ? <>Com <span className="mono">{formatBRL(recurringTotal)}</span>/mês de despesas fixas, uma reserva de 3 meses seria ~<span className="mono">{formatBRL(recurringTotal * 3)}</span>.</> : null}
           delay={0.05}
         />
       </div>

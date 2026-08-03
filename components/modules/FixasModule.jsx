@@ -30,7 +30,7 @@ export default function FixasModule({ ctx }) {
           <div className="hstat">
             <div className="lab">% da renda comprometida</div>
             <div className="v">{pctRenda}%</div>
-            <div className="note">{renda ? `sobre ${formatBRL(renda)}` : 'defina sua renda'}</div>
+            <div className="note">{renda ? <>sobre <span className="mono">{formatBRL(renda)}</span></> : 'defina sua renda'}</div>
           </div>
           <div className="hstat">
             <div className="lab">Próximo débito</div>

@@ -68,7 +68,7 @@ export default function DashboardModule({ ctx }) {
             return (
               <div className={'hstat' + (s.go ? ' link' : '')} key={s.lab} onClick={s.go ? () => go(s.go) : undefined} role={s.go ? 'button' : undefined}>
                 <div className="lab">{s.lab}</div>
-                <div className="v">{formatBRL(s.val)}</div>
+                <div className="v mono">{formatBRL(s.val)}</div>
                 <div className="note">
                   {s.delta !== undefined
                     ? <span className={'delta ' + (good ? 'up' : 'down')}>{up ? <TrendingUp size={10} /> : <TrendingDown size={10} />}{formatBRL(Math.abs(s.delta))}</span>
