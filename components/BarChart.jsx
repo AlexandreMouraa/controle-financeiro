@@ -29,7 +29,7 @@ export default function BarChart({ data, height = 220, fmt = fmtK }) {
           return (
             <g key={i}>
               <line x1={padL} y1={yy} x2={w - padR} y2={yy} stroke="var(--line-soft)" strokeWidth="1" />
-              <text x={padL - 8} y={yy + 3.5} textAnchor="end" fontSize="10.5" fill="var(--faint)" fontFamily="var(--font-mono)">{fmt(v)}</text>
+              <text className="axis-val" x={padL - 8} y={yy + 3.5} textAnchor="end" fontSize="10.5" fill="var(--faint)" fontFamily="var(--font-mono)">{fmt(v)}</text>
             </g>
           )
         })}

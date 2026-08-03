@@ -11,7 +11,7 @@ import CategoryIcon from '../CategoryIcon'
 const DOWS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 export function PlanejamentoModule({ ctx }) {
-  const { planning, currentMonth, isCurrentRealMonth, todayDay } = ctx
+  const { planning, currentMonth, isCurrentRealMonth, todayDay, hideValues } = ctx
   const { daysInMonth, firstDow, events } = planning
   const today = isCurrentRealMonth ? todayDay : 0
 
@@ -59,7 +59,9 @@ export function PlanejamentoModule({ ctx }) {
               : (
                 <div className={'cell' + (d === today ? ' today' : '')} key={d}>
                   <span className="dn">{d}</span>
-                  {(evByDay[d] || []).map((ev, j) => (<span className={'ev ' + ev.tipo} key={j} title={ev.desc + ' · ' + formatBRL(ev.valor)}>{ev.desc}</span>))}
+                  {/* o tooltip é texto nativo do browser: o blur não o alcança,
+                      então com os valores ocultos ele mostra só a descrição */}
+                  {(evByDay[d] || []).map((ev, j) => (<span className={'ev ' + ev.tipo} key={j} title={hideValues ? ev.desc : ev.desc + ' · ' + formatBRL(ev.valor)}>{ev.desc}</span>))}
                 </div>
               ))}
           </div>

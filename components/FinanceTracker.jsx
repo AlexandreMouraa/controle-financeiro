@@ -5,11 +5,12 @@ import {
   Plus, TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Menu,
   Sun, Moon, LogOut, LayoutDashboard, ArrowLeftRight, CreditCard,
   Target, CalendarDays, BarChart3, Wallet, Settings, Repeat, KeyRound, ChevronUp,
+  Eye, EyeOff,
 } from 'lucide-react'
 
 import { supabase } from '@/lib/supabase'
 import * as db from '@/lib/db'
-import { CATEGORIES, THEME_KEY } from '@/lib/constants'
+import { CATEGORIES, THEME_KEY, HIDE_VALUES_KEY } from '@/lib/constants'
 import {
   monthKey, monthLabel, emptyMonth, shiftMonth, computeMonthSummary,
   findCategory, findCard, migrateData, computeGoalProgress, computeInsights,
@@ -56,6 +57,9 @@ export default function FinanceTracker() {
   const [editingIncome, setEditingIncome] = useState(null)
   const [editingTransaction, setEditingTransaction] = useState(null)
   const [theme, setTheme] = useState('light')
+  // Modo privacidade: borra os valores na tela (o "olhinho"). Começa sempre
+  // desligado e só liga no efeito, senão o SSR e o cliente divergem.
+  const [hideValues, setHideValues] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [page, setPage] = useState('dashboard')
   const [collapsed, setCollapsed] = useState(false)
@@ -93,6 +97,8 @@ export default function FinanceTracker() {
       setTheme('dark')
     }
 
+    if (localStorage.getItem(HIDE_VALUES_KEY) === '1') setHideValues(true)
+
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) {
         // sessão podre: renderizar o dashboard sem userId deixava tudo vazio
@@ -123,6 +129,12 @@ export default function FinanceTracker() {
   useEffect(() => { setMobileOpen(false) }, [page])
 
   const toggleTheme = () => setTheme((t) => (t === 'light' ? 'dark' : 'light'))
+
+  const toggleHideValues = () => setHideValues((v) => {
+    const next = !v
+    localStorage.setItem(HIDE_VALUES_KEY, next ? '1' : '0')
+    return next
+  })
 
   const handleLogout = async () => {
     if (loggingOut) return
@@ -538,7 +550,7 @@ export default function FinanceTracker() {
     chartData, insights, goalInfo, reserveInfo, budgetList, userCards,
     expensesByCategory, recurringTotal, allTransactions,
     activeRecurring, disabledIds,
-    isCurrentRealMonth, todayDay, theme,
+    isCurrentRealMonth, todayDay, theme, hideValues,
     userEmail, handleLogout, loggingOut, changePassword, addToast,
     go: setPage, openModal: setModal, toggleTheme, askConfirm,
     removeTransaction, removeGoal, removeReserve, removeBudget, setEditingBudget,
@@ -567,7 +579,7 @@ export default function FinanceTracker() {
   const showMonthNav = !isEmpty && page !== 'configuracoes' && page !== 'transacoes'
 
   return (
-    <div className={'app' + (collapsed ? ' collapsed' : '') + (mobileOpen ? ' mobile-open' : '')}>
+    <div className={'app' + (collapsed ? ' collapsed' : '') + (mobileOpen ? ' mobile-open' : '') + (hideValues ? ' hide-values' : '')}>
       <div className="scrim" onClick={() => setMobileOpen(false)} />
 
       {/* SIDEBAR */}
@@ -663,6 +675,15 @@ export default function FinanceTracker() {
               )}
             </div>
           )}
+          <button
+            className="icon-btn"
+            title={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
+            onClick={toggleHideValues}
+            aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
+            aria-pressed={hideValues}
+          >
+            {hideValues ? <EyeOff size={17} /> : <Eye size={17} />}
+          </button>
           <button className="icon-btn" title="Tema" onClick={toggleTheme} aria-label="Alternar tema">{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
         </header>
 
