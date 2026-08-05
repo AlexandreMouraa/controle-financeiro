@@ -1,14 +1,15 @@
 'use client'
 
-import { Plus, Repeat, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Repeat, Pencil, Trash2, Check } from 'lucide-react'
 import { formatBRL, findCategory, findCard, getInstallmentInfo } from '@/lib/helpers'
 import { CreditCardMini } from '@/components/CreditCardArt'
 
 export default function FixasModule({ ctx }) {
   const {
-    data, summary, activeRecurring, disabledIds, recurringTotal, currentMonth,
+    data, summary, activeRecurring, disabledIds, paidRecurringIds, recurringTotal, currentMonth,
+    pendingRecurring, pendingRecurringTotal,
     isCurrentRealMonth, todayDay, openModal, setEditingRecurring,
-    toggleRecurringForMonth, removeRecurring, askConfirm,
+    toggleRecurringForMonth, togglePaidRecurring, removeRecurring, askConfirm,
   } = ctx
 
   const renda = summary.mainIncome
@@ -24,7 +25,14 @@ export default function FixasModule({ ctx }) {
         <div className="hero-main">
           <div className="lab">Total fixo mensal</div>
           <div className="big">{formatBRL(recurringTotal)}</div>
-          <div className="sub"><span>{activeRecurring.length} de {data.recurring.length} ativas neste mês</span></div>
+          <div className="sub">
+            <span>{activeRecurring.length} de {data.recurring.length} ativas neste mês</span>
+            {activeRecurring.length > 0 && (
+              pendingRecurring.length > 0
+                ? <span className="ledger-sub pending">{pendingRecurring.length} a pagar · faltam <span className="mono">{formatBRL(pendingRecurringTotal)}</span></span>
+                : <span className="ledger-sub done"><Check size={12} /> tudo pago neste mês</span>
+            )}
+          </div>
         </div>
         <div className="hero-stats" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
           <div className="hstat">
@@ -52,6 +60,7 @@ export default function FixasModule({ ctx }) {
               const col = cat?.color || '#8a8378'
               const card = r.cardId ? findCard(r.cardId) : null
               const off = disabledIds.includes(r.id)
+              const isPaid = paidRecurringIds.includes(r.id)
               const installInfo = getInstallmentInfo(r, currentMonth)
               let dueTxt = null, dueCls = ''
               if (r.dueDay) {
@@ -63,7 +72,7 @@ export default function FixasModule({ ctx }) {
                 else dueTxt = `vence dia ${r.dueDay}`
               }
               return (
-                <div className={'row' + (off ? ' off' : '')} key={r.id}>
+                <div className={'row' + (off ? ' off' : '') + (isPaid && !off ? ' paid-row' : '')} key={r.id}>
                   <div className="main">
                     <span className="ic-cell" style={{ background: `color-mix(in oklab, ${col} 16%, transparent)`, color: col }}>
                       <span className="cat-dot" style={{ background: col }} />
@@ -80,6 +89,17 @@ export default function FixasModule({ ctx }) {
                   </div>
                   <div className="amt neg">{formatBRL(r.amount)}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {!off && (
+                      <button
+                        className={'paidbtn' + (isPaid ? ' paid' : '')}
+                        onClick={() => togglePaidRecurring(r.id)}
+                        aria-pressed={isPaid}
+                        title={isPaid ? 'Pago — clique para marcar como pendente' : 'Marcar como pago'}
+                      >
+                        <Check size={13} />
+                        <span className="lbl">{isPaid ? 'Pago' : 'Pagar'}</span>
+                      </button>
+                    )}
                     <button className={'toggle' + (off ? '' : ' on')} role="switch" aria-checked={!off} onClick={() => toggleRecurringForMonth(r.id)} title={off ? 'Pausada' : 'Ativa'} aria-label={`${r.description}: ${off ? 'pausada' : 'ativa'} neste mês`} />
                     <div className="row-actions">
                       <button onClick={() => setEditingRecurring(r)} aria-label="Editar"><Pencil size={14} /></button>

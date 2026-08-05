@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Search, Download, Trash2 } from 'lucide-react'
+import { Search, Download, Trash2, Check } from 'lucide-react'
 import { formatBRL, findCategory, monthLabel } from '@/lib/helpers'
 import { CATEGORIES } from '@/lib/constants'
 
 export default function TransacoesModule({ ctx }) {
-  const { data, removeTransaction, askConfirm } = ctx
+  const { data, removeTransaction, togglePaidExpense, askConfirm } = ctx
   const [q, setQ] = useState('')
   const [fCat, setFCat] = useState('todas')
   const [fTipo, setFTipo] = useState('todos')
@@ -127,14 +127,27 @@ export default function TransacoesModule({ ctx }) {
                 const pos = t.type === 'extra'
                 const cat = findCategory(t.category)
                 return (
-                  <tr key={`${t.type}-${t.id}`}>
+                  <tr className={!pos && t.paid ? 'paid-row' : undefined} key={`${t.type}-${t.id}`}>
                     <td className="date">{new Date(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</td>
                     <td className="desc">{t.description}</td>
                     <td><span className="cat-pill"><span className="cat-dot" style={{ background: pos ? 'var(--accent)' : (cat?.color || '#8a8378') }} />{pos ? 'Ganho extra' : (cat?.label || 'Outros')}</span></td>
                     <td><span className={'type-pill ' + (pos ? 'receita' : 'despesa')}>{pos ? 'Receita' : 'Despesa'}</span></td>
-                    <td className="amt num" style={{ color: pos ? 'var(--accent-ink)' : 'var(--ink)' }}>{pos ? '+ ' : '− '}{formatBRL(t.amount)}</td>
+                    <td className="amt num" style={{ color: !pos && t.paid ? 'var(--muted)' : pos ? 'var(--accent-ink)' : 'var(--ink)' }}>{pos ? '+ ' : '− '}{formatBRL(t.amount)}</td>
                     <td className="num">
-                      <button className="linkbtn danger" style={{ padding: '4px 6px' }} onClick={() => askConfirm(`Excluir "${t.description}"?`, 'Excluir').then((ok) => { if (ok) removeTransaction(t) })} title="Excluir"><Trash2 size={14} /></button>
+                      <div className="row-end" style={{ justifyContent: 'flex-end' }}>
+                        {!pos && (
+                          <button
+                            className={'paidbtn' + (t.paid ? ' paid' : '')}
+                            onClick={() => togglePaidExpense(t.id, t.month)}
+                            aria-pressed={!!t.paid}
+                            title={t.paid ? 'Pago — clique para marcar como pendente' : 'Marcar como pago'}
+                          >
+                            <Check size={13} />
+                            <span className="lbl">{t.paid ? 'Pago' : 'Pagar'}</span>
+                          </button>
+                        )}
+                        <button className="linkbtn danger" style={{ padding: '4px 6px' }} onClick={() => askConfirm(`Excluir "${t.description}"?`, 'Excluir').then((ok) => { if (ok) removeTransaction(t) })} title="Excluir"><Trash2 size={14} /></button>
+                      </div>
                     </td>
                   </tr>
                 )

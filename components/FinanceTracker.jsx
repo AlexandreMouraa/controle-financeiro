@@ -47,8 +47,8 @@ const NAV = [
 export default function FinanceTracker() {
   const [currentMonth, setCurrentMonth] = useState(monthKey(new Date()))
   const [data, setData] = useState({
-    monthlyData: {}, recurring: [], goal: null, disabledRecurring: {}, cards: [], incomeHistory: [],
-    budgets: {}, reserve: null,
+    monthlyData: {}, recurring: [], goal: null, disabledRecurring: {}, paidRecurring: {}, cards: [], incomeHistory: [],
+    budgets: {}, reserve: null, withdrawals: [], savingsAudit: [],
   })
   const [loaded, setLoaded] = useState(false)
   const [modal, setModal] = useState(null)
@@ -56,6 +56,8 @@ export default function FinanceTracker() {
   const [editingBudget, setEditingBudget] = useState(null)
   const [editingIncome, setEditingIncome] = useState(null)
   const [editingTransaction, setEditingTransaction] = useState(null)
+  const [editingWithdrawal, setEditingWithdrawal] = useState(null)
+  const [auditOpen, setAuditOpen] = useState(false)
   const [theme, setTheme] = useState('light')
   // Modo privacidade: borra os valores na tela (o "olhinho"). Começa sempre
   // desligado e só liga no efeito, senão o SSR e o cliente divergem.
@@ -174,7 +176,16 @@ export default function FinanceTracker() {
 
   const monthData = data.monthlyData[currentMonth] || emptyMonth()
   const disabledIds = data.disabledRecurring[currentMonth] || []
+  const paidRecurringIds = data.paidRecurring[currentMonth] || []
   const activeRecurring = data.recurring.filter((r) => !disabledIds.includes(r.id))
+
+  // Checklist "pago": pendências do mês (fixas ativas não-pagas + despesas avulsas não-pagas)
+  const pendingRecurring = activeRecurring.filter((r) => !paidRecurringIds.includes(r.id))
+  const pendingExpenses = monthData.expenses.filter((e) => !e.paid)
+  const pendingRecurringTotal = pendingRecurring.reduce((s, r) => s + r.amount, 0)
+  const pendingExpensesTotal = pendingExpenses.reduce((s, e) => s + e.amount, 0)
+  const pendingCount = pendingRecurring.length + pendingExpenses.length
+  const pendingTotal = pendingRecurringTotal + pendingExpensesTotal
   const {
     recurringTotal, mainIncome, totalExtras, totalIncome,
     variableExpensesTotal, totalExpenses, balance,
@@ -188,6 +199,7 @@ export default function FinanceTracker() {
   const history = computeHistory(data, currentMonth, 6)
   const debts = deriveDebts(data, currentMonth)
   const planning = derivePlanning(data, currentMonth)
+  const savingsTrail = data.savingsAudit || []
 
   const hasAnyData =
     data.incomeHistory.length > 0 ||
@@ -370,6 +382,63 @@ export default function FinanceTracker() {
     }
   }
 
+  // Retiradas da poupança. O banco mantém a trilha (created/updated/deleted)
+  // por trigger, então aqui só recarregamos o audit depois de cada escrita.
+  const refreshAudit = async () => {
+    const { data: audit, error } = await db.loadSavingsAudit(userIdRef.current)
+    if (!error) setData((prev) => ({ ...prev, savingsAudit: audit }))
+  }
+
+  const saveWithdrawal = async (payload) => {
+    const editing = editingWithdrawal
+    setEditingWithdrawal(null)
+    const prev = data.withdrawals
+
+    if (editing) {
+      setData((d) => ({
+        ...d,
+        withdrawals: d.withdrawals.map((w) => (w.id === editing.id ? { ...w, ...payload } : w)),
+      }))
+      const { data: row, error } = await db.updateWithdrawal(userIdRef.current, editing.id, payload)
+      if (error) {
+        console.error('Erro ao editar retirada:', error)
+        setData((d) => ({ ...d, withdrawals: prev }))
+        addToast('Erro ao editar retirada.')
+        return
+      }
+      // o updated_at vem do trigger, então a linha do banco é a fonte da verdade
+      setData((d) => ({ ...d, withdrawals: d.withdrawals.map((w) => (w.id === row.id ? row : w)) }))
+      addToast('Retirada atualizada.', 'success')
+    } else {
+      const { data: row, error } = await db.insertWithdrawal(userIdRef.current, payload)
+      if (error) {
+        console.error('Erro ao registrar retirada:', error)
+        addToast('Erro ao registrar retirada.')
+        return
+      }
+      setData((d) => ({ ...d, withdrawals: [row, ...d.withdrawals] }))
+      addToast('Retirada registrada.', 'success')
+    }
+    refreshAudit()
+  }
+
+  const removeWithdrawal = async (id) => {
+    const prev = data.withdrawals
+    const deletedAt = new Date().toISOString()
+    setData((d) => ({
+      ...d,
+      withdrawals: d.withdrawals.map((w) => (w.id === id ? { ...w, deletedAt } : w)),
+    }))
+    const { error } = await db.softDeleteWithdrawal(userIdRef.current, id)
+    if (error) {
+      console.error('Erro ao excluir retirada:', error)
+      setData((d) => ({ ...d, withdrawals: prev }))
+      addToast('Erro ao excluir retirada.')
+      return
+    }
+    refreshAudit()
+  }
+
   const setBudget = async ({ category, amount }) => {
     const prev = data.budgets
     setData((d) => ({ ...d, budgets: { ...d.budgets, [category]: amount } }))
@@ -477,6 +546,49 @@ export default function FinanceTracker() {
     }
   }
 
+  // `month` é explícito porque a tela de Transações lista todos os meses, não
+  // só o que está sendo visualizado — atualizar sempre `currentMonth` deixaria
+  // a linha marcada no banco e desmarcada na tela.
+  const togglePaidExpense = async (id, month = currentMonth) => {
+    const wasPaid = (data.monthlyData[month]?.expenses || []).find((e) => e.id === id)?.paid || false
+    const setPaid = (paid) =>
+      setData((prev) => ({
+        ...prev,
+        monthlyData: {
+          ...prev.monthlyData,
+          [month]: {
+            ...(prev.monthlyData[month] || emptyMonth()),
+            expenses: (prev.monthlyData[month]?.expenses || []).map((e) => (e.id === id ? { ...e, paid } : e)),
+          },
+        },
+      }))
+    setPaid(!wasPaid)
+    const { error } = await db.setExpensePaid(userIdRef.current, id, !wasPaid)
+    if (error) {
+      console.error('Erro ao marcar como pago:', error)
+      setPaid(wasPaid)
+      addToast('Erro ao marcar como pago.')
+    }
+  }
+
+  const togglePaidRecurring = async (id) => {
+    const cur = data.paidRecurring[currentMonth] || []
+    const wasPaid = cur.includes(id)
+    setData((prev) => {
+      const curIds = prev.paidRecurring[currentMonth] || []
+      const next = curIds.includes(id) ? curIds.filter((d) => d !== id) : [...curIds, id]
+      return { ...prev, paidRecurring: { ...prev.paidRecurring, [currentMonth]: next } }
+    })
+    const { error } = wasPaid
+      ? await db.unmarkRecurringPaid(userIdRef.current, currentMonth, id)
+      : await db.markRecurringPaid(userIdRef.current, currentMonth, id)
+    if (error) {
+      console.error('Erro ao marcar fixa como paga:', error)
+      setData((prev) => ({ ...prev, paidRecurring: { ...prev.paidRecurring, [currentMonth]: cur } }))
+      addToast('Erro ao marcar como pago.')
+    }
+  }
+
   const toggleCard = async (cardId) => {
     const isActive = data.cards.includes(cardId)
     setData((prev) => ({
@@ -549,12 +661,16 @@ export default function FinanceTracker() {
     data, currentMonth, summary, prevSummary, history, debts, planning,
     chartData, insights, goalInfo, reserveInfo, budgetList, userCards,
     expensesByCategory, recurringTotal, allTransactions,
-    activeRecurring, disabledIds,
+    activeRecurring, disabledIds, paidRecurringIds,
+    pendingRecurring, pendingExpenses, pendingRecurringTotal, pendingExpensesTotal,
+    pendingCount, pendingTotal,
+    savingsTrail, auditOpen, setAuditOpen, setEditingWithdrawal, removeWithdrawal,
     isCurrentRealMonth, todayDay, theme, hideValues,
     userEmail, handleLogout, loggingOut, changePassword, addToast,
     go: setPage, openModal: setModal, toggleTheme, askConfirm,
     removeTransaction, removeGoal, removeReserve, removeBudget, setEditingBudget,
     setEditingRecurring, toggleRecurringForMonth, removeRecurring,
+    togglePaidRecurring, togglePaidExpense,
     exportBackup, fileInputRef,
   }
 
@@ -721,10 +837,17 @@ export default function FinanceTracker() {
             else if (modal === 'recurring') addRecurring(payload)
             else if (modal === 'budget') setBudget(payload)
             else if (modal === 'reserve') setReserve(payload)
+            else if (modal === 'withdrawal') saveWithdrawal(payload)
             setModal(null)
           }}
         />
       ) : null}
+
+      {editingWithdrawal && (
+        <Modal type="withdrawal" initialValues={editingWithdrawal} onClose={() => setEditingWithdrawal(null)} currentIncome={mainIncome} userCards={userCards} currentViewedMonth={currentMonth}
+          onSubmit={(payload) => saveWithdrawal(payload)}
+        />
+      )}
 
       {editingBudget && (
         <Modal type="budget" initialValues={editingBudget} onClose={() => setEditingBudget(null)} currentIncome={mainIncome} userCards={userCards} currentViewedMonth={currentMonth}

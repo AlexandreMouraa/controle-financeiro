@@ -1,6 +1,6 @@
 'use client'
 
-import { CreditCard, Check, Clock, PiggyBank, Target, Calendar, Shield, Plus, Pencil, Trash2 } from 'lucide-react'
+import { CreditCard, Check, Clock, PiggyBank, Target, Calendar, Shield, Plus, Pencil, Trash2, ArrowDownLeft, History } from 'lucide-react'
 import { formatBRL, monthLabel } from '@/lib/helpers'
 import ProgressRing from '../ProgressRing'
 import KpiCard from '../KpiCard'
@@ -110,8 +110,16 @@ function GoalCard({ title, sub, progress, figs, onEdit, onRemove, onCreate, empt
   )
 }
 
+const formatDay = (d) => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+const formatStamp = (ts) =>
+  new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+const AUDIT_LABEL = { create: 'criada', update: 'editada', delete: 'excluída' }
+
 export function MetasModule({ ctx }) {
-  const { goalInfo, reserveInfo, recurringTotal, openModal, removeGoal, removeReserve, askConfirm } = ctx
+  const {
+    goalInfo, reserveInfo, recurringTotal, openModal, removeGoal, removeReserve, askConfirm,
+    savingsTrail, auditOpen, setAuditOpen, setEditingWithdrawal, removeWithdrawal,
+  } = ctx
 
   const totalAtual = (goalInfo?.saved || 0) + (reserveInfo?.currentAmount || 0)
   const totalAlvo = (goalInfo?.totalAmount || 0) + (reserveInfo?.target || 0)
@@ -131,7 +139,7 @@ export function MetasModule({ ctx }) {
       <div className="cards-2">
         <GoalCard
           title="Meta de poupança"
-          sub={goalInfo ? <><Calendar size={12} />Termina em <span style={{ textTransform: 'capitalize' }}>{monthLabel(goalInfo.endMonth)}</span></> : 'Junte o que sobra todo mês'}
+          sub={goalInfo ? <><Calendar size={12} />Termina em <span style={{ textTransform: 'capitalize' }}>{monthLabel(goalInfo.endMonth)}</span></> : 'Quanto quer juntar e em quanto tempo'}
           progress={goalInfo ? goalInfo.progress : null}
           figs={goalInfo ? [
             { l: 'Guardado', v: formatBRL(goalInfo.saved), color: 'var(--accent-ink)' },
@@ -160,6 +168,67 @@ export function MetasModule({ ctx }) {
           delay={0.05}
         />
       </div>
+
+      {goalInfo && (
+        <section className="card reveal" style={{ animationDelay: '.1s' }}>
+          <div className="card-head">
+            <div className="eyebrow"><ArrowDownLeft size={13} /> Retiradas da poupança</div>
+            <div className="retirada-acoes" style={{ marginTop: 0 }}>
+              <button className="btn-ghost sm" onClick={() => openModal('withdrawal')}>
+                <ArrowDownLeft size={14} /> Retirar
+              </button>
+              {savingsTrail.length > 0 && (
+                <button className="linkbtn" onClick={() => setAuditOpen((v) => !v)}>
+                  <History size={13} /> {auditOpen ? 'Ocultar trilha' : 'Ver trilha'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {goalInfo.withdrawn > 0 && (
+            <div className="saldo-linha" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
+              <span>Guardado <span className="mono">{formatBRL(goalInfo.currentAmount)}</span></span>
+              <span className="neg">− <span className="mono">{formatBRL(goalInfo.withdrawn)}</span> retirado</span>
+            </div>
+          )}
+
+          {goalInfo.withdrawals.length > 0 ? (
+            <ul className="retirada-lista">
+              {goalInfo.withdrawals.map((w) => (
+                <li key={w.id}>
+                  <div className="ret-main">
+                    <span className="ret-val">{formatBRL(w.amount)}</span>
+                    <span className="ret-data">{formatDay(w.date)}</span>
+                    {w.updatedAt !== w.createdAt && <span className="ret-tag">editada</span>}
+                  </div>
+                  {w.note && <div className="ret-note">{w.note}</div>}
+                  <div className="ret-acoes">
+                    <button className="linkbtn" onClick={() => setEditingWithdrawal(w)} aria-label="Editar retirada"><Pencil size={13} /></button>
+                    <button className="linkbtn danger" aria-label="Excluir retirada"
+                      onClick={() => askConfirm(`Excluir a retirada de ${formatBRL(w.amount)}? Ela sai do saldo, mas continua na trilha.`, 'Excluir').then((ok) => { if (ok) removeWithdrawal(w.id) })}>
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="empty-box" style={{ marginTop: 10 }}>Nenhuma retirada registrada desde {monthLabel(goalInfo.startMonth)}.</div>
+          )}
+
+          {auditOpen && (
+            <ul className="trilha-lista">
+              {savingsTrail.map((a) => (
+                <li key={a.id}>
+                  <span className={`trilha-acao ${a.action}`}>{AUDIT_LABEL[a.action]}</span>
+                  <span className="trilha-val">{formatBRL(Number(a.after?.amount ?? a.before?.amount ?? 0))}</span>
+                  <span className="trilha-quando">{formatStamp(a.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   )
 }
