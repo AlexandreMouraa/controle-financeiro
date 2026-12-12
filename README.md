@@ -11,7 +11,7 @@ Aplicação web de controle financeiro pessoal com autenticação e persistênci
 
 ## Funcionalidades
 
-- Cadastro e login de usuários
+- Login (uso pessoal — cadastro de novos usuários desativado)
 - Despesas fixas (recorrentes) e variáveis (extras)
 - Histórico de renda por período
 - Metas de economia por mês
@@ -59,9 +59,8 @@ npm run lint     # Lint com ESLint
 
 ```
 app/
-  api/auth/            # Rotas de login e signup (server-side)
+  api/auth/            # Rota de login (server-side)
   login/               # Página de login
-  signup/              # Página de cadastro
   page.jsx             # Dashboard principal
 components/
   FinanceTracker.jsx   # Componente principal com todo o estado
