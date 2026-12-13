@@ -8,8 +8,6 @@ import { supabase } from '@/lib/supabase'
 
 export default function LoginPage() {
   const router = useRouter()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [theme, setTheme] = useState('light')
   const [loaded, setLoaded] = useState(false)
@@ -32,17 +30,22 @@ export default function LoginPage() {
   useEffect(() => {
     if (!loaded) return
     let active = true
-    // getUser valida a sessão no servidor (getSession só lê o localStorage e
-    // deixa passar sessão expirada/revogada, causando loop de redirect)
-    supabase.auth.getUser()
-      .then(({ data: { user } }) => {
-        if (!active) return
-        if (user) { router.replace('/'); return }
-        // sessão podre no storage: limpa pra não redirecionar de novo
-        supabase.auth.signOut({ scope: 'local' }).catch(() => {})
-        setChecking(false)
-      })
-      .catch(() => { if (active) setChecking(false) })
+    const check = async () => {
+      // Sem sessão no storage não há o que validar: mostra o formulário na hora,
+      // sem esperar ida ao Supabase (a espera deixava a tela em branco e o
+      // formulário aparecia tarde demais pro autopreenchimento do navegador).
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) { if (active) setChecking(false); return }
+      // getUser valida a sessão no servidor (getSession só lê o localStorage e
+      // deixa passar sessão expirada/revogada, causando loop de redirect)
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!active) return
+      if (user) { router.replace('/'); return }
+      // sessão podre no storage: limpa pra não redirecionar de novo
+      supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+      setChecking(false)
+    }
+    check().catch(() => { if (active) setChecking(false) })
     return () => { active = false }
   }, [loaded, router])
 
@@ -56,7 +59,13 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (!email.trim() || !password) {
+    // Lê os valores direto do formulário, não de state: autopreenchimento do
+    // navegador/gerenciador de senha nem sempre dispara o onChange do React, e
+    // aí o state ficava vazio com os campos visualmente preenchidos.
+    const form = new FormData(e.currentTarget)
+    const email = String(form.get('email') ?? '').trim()
+    const password = String(form.get('password') ?? '')
+    if (!email || !password) {
       setError('Preencha email e senha pra continuar.')
       return
     }
@@ -103,15 +112,18 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="card" style={{ padding: 24 }}>
           <div className="field">
-            <label>Email</label>
+            <label htmlFor="login-email">Email</label>
             <div className="auth-input-wrap">
               <span className="lead"><Mail size={15} /></span>
               <input
+                id="login-email"
+                name="email"
                 type="email"
                 inputMode="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder="voce@exemplo.com"
                 autoFocus
               />
@@ -119,15 +131,15 @@ export default function LoginPage() {
           </div>
 
           <div className="field">
-            <label>Senha</label>
+            <label htmlFor="login-password">Senha</label>
             <div className="auth-input-wrap">
               <span className="lead"><Lock size={15} /></span>
               <input
+                id="login-password"
+                name="password"
                 className="has-trail"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
               />
               <button type="button" className="trail" onClick={() => setShowPassword((s) => !s)} aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}>

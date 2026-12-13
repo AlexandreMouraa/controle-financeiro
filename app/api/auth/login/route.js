@@ -34,7 +34,10 @@ function registerFailure(ip) {
 }
 
 export async function POST(request) {
-  const { email, password } = await request.json()
+  const body = await request.json().catch(() => ({}))
+  // trim: teclado/autopreenchimento do celular às vezes deixa espaço no fim do email
+  const email = String(body.email ?? '').trim()
+  const password = String(body.password ?? '')
 
   if (!email || !password) {
     return NextResponse.json({ error: 'Email e senha são obrigatórios.' }, { status: 400 })
