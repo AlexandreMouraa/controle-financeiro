@@ -24,8 +24,8 @@ Most of the UI is styled by hand in `app/globals.css` (CSS custom properties + s
 ## Architecture
 
 ### Auth flow
-- `app/login/page.jsx` and `app/signup/page.jsx` are public pages
-- Login/signup call internal Next.js API routes (`app/api/auth/login/route.js`, `app/api/auth/signup/route.js`) which call Supabase server-side to avoid browser CORS issues. Both routes use `createServerSupabase()` from `lib/supabase.js` (a non-session-persisting client); the browser uses the `supabase` singleton from the same file. `lib/supabase.js` throws at import if the env vars are missing.
+- `app/login/page.jsx` is the only public page. **Single-user app:** there is no signup page or route on purpose — new sign-ups are also disabled in Supabase Auth settings. Don't re-add a signup flow.
+- Login calls an internal Next.js API route (`app/api/auth/login/route.js`) which calls Supabase server-side to avoid browser CORS issues. The route uses `createServerSupabase()` from `lib/supabase.js` (a non-session-persisting client); the browser uses the `supabase` singleton from the same file. `lib/supabase.js` throws at import if the env vars are missing.
 - API routes return `access_token` + `refresh_token`; client calls `supabase.auth.setSession()` to persist session in localStorage
 - `components/AuthGuard.jsx` wraps protected pages — checks session on mount and listens to `onAuthStateChange`; redirects to `/login` if unauthenticated
 - `app/page.jsx` (dashboard) is wrapped in `<AuthGuard>`

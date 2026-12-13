@@ -142,10 +142,6 @@ export default function LoginPage() {
             {loading ? 'Entrando…' : <><span>Entrar</span><ArrowRight size={16} /></>}
           </button>
         </form>
-
-        <p className="auth-alt">
-          Ainda não tem conta? <a href="/signup">Criar conta</a>
-        </p>
       </div>
     </div>
   )
