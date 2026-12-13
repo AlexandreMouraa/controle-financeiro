@@ -12,7 +12,7 @@ Aplicação web de controle financeiro pessoal com autenticação e persistênci
 
 ## Funcionalidades
 
-- Login com rota server-side para evitar CORS (uso pessoal — cadastro de novos usuários desativado)
+- Cadastro e login de usuários (rotas server-side para evitar CORS)
 - Despesas fixas (recorrentes) e variáveis (extras), com parcelamento
 - Despesa fixa parcelada com dia de vencimento
 - Histórico de renda por período
@@ -63,8 +63,9 @@ npm run lint     # Lint com ESLint
 
 ```
 app/
-  api/auth/            # Rota de login (server-side)
+  api/auth/            # Rotas de login e signup (server-side)
   login/               # Página de login
+  signup/              # Página de cadastro
   layout.jsx           # Layout raiz (fontes, tema antes do paint)
   page.jsx             # Dashboard principal (envolto em AuthGuard)
   globals.css          # Design system + estilos do shell
