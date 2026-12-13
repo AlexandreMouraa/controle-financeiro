@@ -29,7 +29,7 @@ const fmtK = (n) => {
 // `labels`: rótulos do eixo X (mesmo comprimento dos data).
 export default function AreaChart({ series, labels, height = 220, fmt = fmtK }) {
   const [wrapRef, w] = useWidth()
-  const padL = 46, padR = 12, padT = 14, padB = 26
+  const padL = 58, padR = 12, padT = 14, padB = 26 // padL cabe "R$ 10,5k" sem cortar o R
   const innerW = Math.max(10, w - padL - padR)
   const innerH = height - padT - padB
   const all = series.flatMap((s) => s.data)

@@ -1,7 +1,7 @@
 'use client'
 
 import { TrendingUp, TrendingDown, Wallet, Clock, AlertTriangle, BarChart3, Repeat } from 'lucide-react'
-import { formatBRL, monthLabel, shiftMonth, spendByCategory, findCategory } from '@/lib/helpers'
+import { formatBRL, monthLabel, monthTitle, shiftMonth, spendByCategory, findCategory } from '@/lib/helpers'
 import { CATEGORIES } from '@/lib/constants'
 import AreaChart from '../AreaChart'
 import BarChart from '../BarChart'
@@ -32,7 +32,7 @@ export function PlanejamentoModule({ ctx }) {
 
   return (
     <div className="page">
-      <p className="page-intro">Contas a vencer, recebimentos e o fluxo previsto de <span style={{ textTransform: 'capitalize' }}>{monthLabel(currentMonth)}</span>.</p>
+      <p className="page-intro">Contas a vencer, recebimentos e o fluxo previsto de {monthLabel(currentMonth)}.</p>
 
       <div className="kpi-grid cols-3">
         <KpiCard icon={Clock} tone="warn" label="A vencer" value={formatBRL(sum(aVencer))} sub={`${aVencer.length} ${aVencer.length === 1 ? 'conta' : 'contas'}${isCurrentRealMonth ? ' a partir de hoje' : ' no mês'}`} />
@@ -44,7 +44,7 @@ export function PlanejamentoModule({ ctx }) {
         <section className="card reveal" style={{ animationDelay: '.08s' }}>
           <div className="card-head">
             <div>
-              <div className="card-title" style={{ textTransform: 'capitalize' }}>{monthLabel(currentMonth)}</div>
+              <div className="card-title">{monthTitle(currentMonth)}</div>
               <div className="card-sub">A renda principal não tem dia fixo e fica fora do calendário.</div>
             </div>
             <div className="chart-legend" style={{ gap: 14 }}>

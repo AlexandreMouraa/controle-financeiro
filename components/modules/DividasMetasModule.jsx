@@ -139,7 +139,7 @@ export function MetasModule({ ctx }) {
       <div className="cards-2">
         <GoalCard
           title="Meta de poupança"
-          sub={goalInfo ? <><Calendar size={12} />Termina em <span style={{ textTransform: 'capitalize' }}>{monthLabel(goalInfo.endMonth)}</span></> : 'Quanto quer juntar e em quanto tempo'}
+          sub={goalInfo ? <><Calendar size={12} />Termina em {monthLabel(goalInfo.endMonth)}</> : 'Quanto quer juntar e em quanto tempo'}
           progress={goalInfo ? goalInfo.progress : null}
           figs={goalInfo ? [
             { l: 'Guardado', v: formatBRL(goalInfo.saved), color: 'var(--accent-ink)' },

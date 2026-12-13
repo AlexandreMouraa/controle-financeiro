@@ -206,8 +206,8 @@ export default function Modal({
                 const endLabel = monthLabel(shiftMonth(goalStartMonth, goalMonths - 1))
                 const pace = !isNaN(num) && num > 0 ? formatBRL(num / goalMonths) : null
                 return (
-                  <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8, textTransform: 'capitalize' }}>
-                    Termina em {endLabel}<span style={{ textTransform: 'lowercase' }}>{pace ? ` · ${pace}/mês pra fechar` : ''}</span>
+                  <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>
+                    Termina em {endLabel}{pace ? ` · ${pace}/mês pra fechar` : ''}
                   </p>
                 )
               })()}

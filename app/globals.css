@@ -480,7 +480,7 @@ button { font-family: inherit; }
 .tb-month { display: flex; align-items: center; gap: 2px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .tb-month .arrow { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; color: var(--ink-soft); transition: all .15s; }
 .tb-month .arrow:hover { background: var(--paper-2); color: var(--ink); }
-.tb-month .lbl { font-family: var(--font-mono); font-size: 13px; font-weight: 500; padding: 0 12px; min-width: 132px; text-align: center; text-transform: capitalize; }
+.tb-month .lbl { font-family: var(--font-mono); font-size: 13px; font-weight: 500; padding: 0 12px; min-width: 132px; text-align: center; }
 
 /* "+ Novo" no topbar (desktop); no mobile o FAB assume */
 .tb-new { position: relative; }
@@ -582,10 +582,12 @@ button { font-family: inherit; }
 .pbar > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 100px; transition: width .6s cubic-bezier(.2,.7,.2,1); }
 
 /* generic grids */
-.grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; align-items: start; }
-@media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
-.cards-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-@media (max-width: 720px) { .cards-2 { grid-template-columns: 1fr; } }
+/* minmax(0, …): sem isso o mínimo da coluna é o conteúdo (svg com largura fixa,
+   calendário) e a grade estoura a largura da tela no celular */
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 960px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+.cards-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 720px) { .cards-2 { grid-template-columns: minmax(0, 1fr); } }
 .card-title { font-family: var(--font-serif); font-size: 18px; font-weight: 500; }
 .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
@@ -633,9 +635,9 @@ select.filter:focus { border-color: var(--accent); }
 .type-pill.despesa { background: var(--paper-2); color: var(--ink-soft); }
 
 /* calendar (Planejamento) */
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .cal .dow { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; padding: 4px 0 8px; }
-.cal .cell { min-height: 78px; border: 1px solid var(--line-soft); border-radius: 10px; padding: 7px 8px; background: var(--paper); display: flex; flex-direction: column; gap: 4px; }
+.cal .cell { min-height: 78px; min-width: 0; border: 1px solid var(--line-soft); border-radius: 10px; padding: 7px 8px; background: var(--paper); display: flex; flex-direction: column; gap: 4px; }
 .cal .cell.empty { background: transparent; border: none; }
 .cal .cell.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .cal .cell .dn { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-weight: 500; }
@@ -774,9 +776,55 @@ body:has(.auth-page)::before { opacity: 0; }
   .card { padding: 18px 16px; }
   .card-head { gap: 8px; }
 
-  /* donut + legend center and breathe */
+  /* donut + legend center and breathe. flex-basis 100% (não só width) força a
+     legenda pra linha de baixo — com flex: 1 a base era 0 e ela espremia ao
+     lado do donut, com nome, % e valor encavalados. */
   .donut-wrap { gap: 18px; justify-content: center; }
-  .legend { min-width: 0; width: 100%; }
+  .legend { min-width: 0; flex: 1 1 100%; }
+
+  /* topbar: título + ícones na 1ª linha, navegação de mês inteira na 2ª */
+  .topbar { flex-wrap: wrap; row-gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+  .tb-title { flex: 1; }
+  .tb-title h1 { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-title .crumb { display: none; }
+  .tb-spacer { display: none; }
+  .tb-month { order: 10; flex-basis: 100%; justify-content: space-between; }
+  .tb-month .lbl { flex: 1; min-width: 0; padding: 0 6px; }
+
+  /* tabela de transações vira lista: descrição + valor na 1ª linha,
+     data · categoria + ações na 2ª. Tipo sai (o sinal +/− e a cor já dizem). */
+  .dtable { min-width: 0; }
+  .dtable thead { display: none; }
+  .dtable tbody { display: block; }
+  .dtable tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "desc desc amt"
+      "date cat  act";
+    column-gap: 10px; row-gap: 4px; align-items: center;
+    padding: 11px 6px; border-bottom: 1px solid var(--line-soft);
+  }
+  .dtable tr:last-child { border-bottom: none; }
+  .dtable td { padding: 0; border: none; }
+  .dtable tr:hover td { background: none; }
+  .dtable td.desc { grid-area: desc; min-width: 0; }
+  .dtable td.amt { grid-area: amt; }
+  .dtable td.date { grid-area: date; font-size: 12px; }
+  .dtable td:nth-child(3) { grid-area: cat; min-width: 0; }
+  .dtable td:nth-child(4) { display: none; }
+  .dtable td:last-child { grid-area: act; }
+  .dtable td[colspan] { grid-column: 1 / -1; }
+
+  /* calendário: sem espaço pro texto dos eventos — viram bolinhas coloridas
+     (o detalhe está na lista "Próximas obrigações" logo abaixo) */
+  .cal { gap: 4px; }
+  .cal .dow { font-size: 10px; letter-spacing: .02em; }
+  .cal .cell { min-height: 46px; padding: 5px; flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 3px; border-radius: 8px; }
+  .cal .cell .dn { flex-basis: 100%; font-size: 11px; }
+  .cal .ev { font-size: 0; width: 7px; height: 7px; padding: 0; border-radius: 50%; }
+  .cal .ev.receita { background: var(--accent); }
+  .cal .ev.despesa { background: var(--debt); }
 
   /* rows: on a phone the description + amount get a full line to themselves,
      and every control (valor / Pagar / toggle / editar / excluir) drops to a

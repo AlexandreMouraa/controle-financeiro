@@ -24,8 +24,10 @@ Most of the UI is styled by hand in `app/globals.css` (CSS custom properties + s
 ## Architecture
 
 ### Auth flow
-- `app/login/page.jsx` is the only public page. **Single-user app:** there is no signup page or route on purpose — new sign-ups are also disabled in Supabase Auth settings. Don't re-add a signup flow.
-- Login calls an internal Next.js API route (`app/api/auth/login/route.js`) which calls Supabase server-side to avoid browser CORS issues. The route uses `createServerSupabase()` from `lib/supabase.js` (a non-session-persisting client); the browser uses the `supabase` singleton from the same file. `lib/supabase.js` throws at import if the env vars are missing.
+- `app/login/page.jsx` and `app/signup/page.jsx` are public pages. Sign-up is open for now (a few testers use the app); the owner plans to close it later by disabling sign-ups in Supabase Auth and removing the signup page/route.
+- Login/signup call internal Next.js API routes (`app/api/auth/login/route.js`, `app/api/auth/signup/route.js`) which call Supabase server-side to avoid browser CORS issues. Both routes use `createServerSupabase()` from `lib/supabase.js` (a non-session-persisting client); the browser uses the `supabase` singleton from the same file. `lib/supabase.js` throws at import if the env vars are missing.
+- The auth forms use **uncontrolled inputs read via `FormData` on submit** — not React state. Browser autofill / password managers often fill fields without firing React's `onChange`, which left state empty and broke login. Keep it that way.
+- Functions run in `gru1` (São Paulo, set in `vercel.json`), next to the Supabase project in `sa-east-1`.
 - API routes return `access_token` + `refresh_token`; client calls `supabase.auth.setSession()` to persist session in localStorage
 - `components/AuthGuard.jsx` wraps protected pages — checks session on mount and listens to `onAuthStateChange`; redirects to `/login` if unauthenticated
 - `app/page.jsx` (dashboard) is wrapped in `<AuthGuard>`
@@ -93,6 +95,11 @@ User feedback uses in-app components instead of native `alert`/`confirm`: `Toast
 
 ### Privacy mode
 The eye toggle in the topbar puts `.hide-values` on the app root and blurs monetary values. The blur is driven by a **hardcoded list of selectors** in `app/globals.css` (`.hide-values .mono`, `.kpi .val`, `.ret-val`, `.dtable .amt`, …). This is brittle: **any new on-screen value must be added to that list or given an existing covered class (`.mono` is the easy one), otherwise it leaks with privacy mode on.**
+
+### Mobile
+The layout is checked at 390px and 360px. Breakpoint rules live in the `@media (max-width: 640px)` block near the end of `globals.css` (topbar in two rows, transactions table as a list, calendar events as dots). Grid columns use `minmax(0, …)` — plain `1fr` lets a chart `<svg>` or the calendar push the page wider than the screen.
+
+`monthLabel` is lowercase ("dezembro de 2026", for mid-sentence); use `monthTitle` for headings. Don't use CSS `text-transform: capitalize` on month labels — it renders "Dezembro De 2026".
 
 ### Theme
 Theme state lives in `FinanceTracker` and each auth page independently. It reads/writes `localStorage` under `THEME_KEY` and toggles the `dark` class on `<html>`. The layout (`app/layout.jsx`) injects an inline script to apply the saved theme before first paint to avoid flash. Privacy mode persists separately under `HIDE_VALUES_KEY`, and always starts **off** on the server so SSR and the client agree.

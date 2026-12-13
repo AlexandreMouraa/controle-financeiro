@@ -1,7 +1,7 @@
 'use client'
 
 import { Trash2, Pencil } from 'lucide-react'
-import { formatBRL, monthLabel } from '@/lib/helpers'
+import { formatBRL, monthTitle } from '@/lib/helpers'
 
 export default function IncomeHistoryModal({ onClose, incomeHistory, onRemove, onEdit }) {
   const sorted = [...incomeHistory].sort((a, b) => b.startMonth.localeCompare(a.startMonth))
@@ -18,7 +18,7 @@ export default function IncomeHistoryModal({ onClose, incomeHistory, onRemove, o
               <div className="row" key={entry.startMonth}>
                 <div className="main">
                   <div style={{ minWidth: 0 }}>
-                    <div className="nm" style={{ textTransform: 'capitalize' }}>{monthLabel(entry.startMonth)}</div>
+                    <div className="nm">{monthTitle(entry.startMonth)}</div>
                     <div className="tag">A partir de {entry.startMonth}</div>
                   </div>
                 </div>

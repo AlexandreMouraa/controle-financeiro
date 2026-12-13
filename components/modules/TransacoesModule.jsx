@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { Search, Download, Trash2, Check } from 'lucide-react'
-import { formatBRL, findCategory, monthLabel } from '@/lib/helpers'
+import { formatBRL, findCategory, monthTitle } from '@/lib/helpers'
 import { CATEGORIES } from '@/lib/constants'
 
 export default function TransacoesModule({ ctx }) {
@@ -90,7 +90,7 @@ export default function TransacoesModule({ ctx }) {
         <div className="selectbox">
           <select className="filter" value={fPer} onChange={(e) => setFPer(e.target.value)}>
             <option value="todos">Todo período</option>
-            {periods.map((m) => <option key={m} value={m} style={{ textTransform: 'capitalize' }}>{monthLabel(m)}</option>)}
+            {periods.map((m) => <option key={m} value={m}>{monthTitle(m)}</option>)}
           </select>
         </div>
         <div className="selectbox">

@@ -184,6 +184,7 @@ export default function DashboardModule({ ctx }) {
                   <div className="v">{formatBRL(totalMensal)}</div>
                 </div>
                 <div className="t">
+                  <div className="l">Total até o dia</div>
                   <input type="date" className="until" value={untilDate} min={monthStart} max={monthEnd} title="Total até esta data" onChange={(e) => setUntilDate(e.target.value)} />
                   <div className="v">{totalAteData != null ? formatBRL(totalAteData) : '—'}</div>
                 </div>

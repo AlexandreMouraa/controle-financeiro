@@ -12,7 +12,7 @@ import { supabase } from '@/lib/supabase'
 import * as db from '@/lib/db'
 import { CATEGORIES, THEME_KEY, HIDE_VALUES_KEY } from '@/lib/constants'
 import {
-  monthKey, monthLabel, emptyMonth, shiftMonth, computeMonthSummary,
+  monthKey, monthLabel, monthTitle, emptyMonth, shiftMonth, computeMonthSummary,
   findCategory, findCard, migrateData, computeGoalProgress, computeInsights,
   computeReserveProgress, computeHistory, deriveDebts, derivePlanning,
 } from '@/lib/helpers'
@@ -772,7 +772,7 @@ export default function FinanceTracker() {
           {showMonthNav && (
             <div className="tb-month">
               <button className="arrow" onClick={() => changeMonth(-1)} aria-label="Mês anterior"><ChevronLeft size={16} /></button>
-              <span className="lbl">{monthLabel(currentMonth)}</span>
+              <span className="lbl">{monthTitle(currentMonth)}</span>
               <button className="arrow" onClick={() => changeMonth(1)} aria-label="Próximo mês"><ChevronRight size={16} /></button>
             </div>
           )}

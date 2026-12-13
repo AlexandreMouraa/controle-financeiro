@@ -10,7 +10,7 @@ const fmtK = (n) => {
 // Barras agrupadas receita × despesa. `data`: [{ label, receita, despesa }].
 export default function BarChart({ data, height = 220, fmt = fmtK }) {
   const [wrapRef, w] = useWidth()
-  const padL = 46, padR = 12, padT = 14, padB = 26
+  const padL = 58, padR = 12, padT = 14, padB = 26 // padL cabe "R$ 10,5k" sem cortar o R
   const innerW = Math.max(10, w - padL - padR)
   const innerH = height - padT - padB
   const max = (Math.max(...data.flatMap((h) => [h.receita, h.despesa]), 0) || 1) * 1.12
